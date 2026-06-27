@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Windows 10/11 Privilege Escalation Guide — Authorised Penetration Test</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #1a2332;
+      --surface2: #243044;
+      --border: #2d3a4f;
+      --text: #e6edf3;
+      --muted: #8b9cb3;
+      --accent: #3b82f6;
+      --accent2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --code-bg: #0d1117;
+      --font: "Segoe UI", system-ui, -apple-system, sans-serif;
+      --mono: "Cascadia Code", "Consolas", "Monaco", monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 15px;
+    }
+    .banner {
+      background: linear-gradient(135deg, #1e3a5f 0%, #0f1419 60%);
+      border-bottom: 2px solid var(--danger);
+      padding: 2rem 2.5rem;
+    }
+    .banner h1 { font-size: 1.75rem; margin-bottom: 0.5rem; }
+    .banner .subtitle { color: var(--muted); font-size: 0.95rem; }
+    .disclaimer {
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid var(--danger);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      margin-top: 1.25rem;
+      font-size: 0.9rem;
+    }
+    .disclaimer strong { color: var(--danger); }
+    .layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+    nav {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 1.5rem 1rem;
+      border-right: 1px solid var(--border);
+      background: var(--surface);
+    }
+    nav h2 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 1.25rem 0 0.5rem; }
+    nav h2:first-child { margin-top: 0; }
+    nav a {
+      display: block;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      transition: background 0.15s, color 0.15s;
+    }
+    nav a:hover { background: var(--surface2); color: var(--text); }
+    main { padding: 2rem 2.5rem 4rem; min-width: 0; }
+    section { margin-bottom: 3rem; scroll-margin-top: 1rem; }
+    h2 { font-size: 1.5rem; margin-bottom: 0.75rem; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; }
+    h3 { font-size: 1.1rem; margin: 1.5rem 0 0.75rem; color: var(--accent); }
+    h4 { font-size: 0.95rem; margin: 1rem 0 0.5rem; color: var(--warn); }
+    p { margin-bottom: 0.75rem; }
+    ul, ol { margin: 0.5rem 0 1rem 1.5rem; }
+    li { margin-bottom: 0.35rem; }
+    .tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      margin-right: 0.35rem;
+      vertical-align: middle;
+    }
+    .tag-detect { background: rgba(59, 130, 246, 0.2); color: var(--accent); }
+    .tag-exploit { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+    .tag-mitigate { background: rgba(34, 197, 94, 0.2); color: var(--accent2); }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      margin: 1rem 0;
+    }
+    .card-title { font-weight: 600; margin-bottom: 0.5rem; }
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      line-height: 1.5;
+      margin: 0.75rem 0;
+    }
+    code { font-family: var(--mono); font-size: 0.88em; background: var(--code-bg); padding: 0.15rem 0.4rem; border-radius: 4px; }
+    pre code { background: none; padding: 0; }
+    .tabs { display: flex; gap: 0.25rem; margin-bottom: 0; }
+    .tab {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      padding: 0.4rem 1rem;
+      font-size: 0.8rem;
+      font-family: var(--mono);
+      color: var(--muted);
+      cursor: default;
+    }
+    .tab.active { background: var(--code-bg); color: var(--accent); border-color: var(--accent); }
+    .tab-content { margin-top: -1px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0;
+      font-size: 0.88rem;
+    }
+    th, td { border: 1px solid var(--border); padding: 0.6rem 0.85rem; text-align: left; }
+    th { background: var(--surface2); color: var(--muted); font-weight: 600; }
+    tr:nth-child(even) { background: rgba(255,255,255,0.02); }
+    .severity-high { color: var(--danger); font-weight: 600; }
+    .severity-medium { color: var(--warn); font-weight: 600; }
+    .severity-low { color: var(--accent2); }
+    .workflow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 1rem 0;
+    }
+    .workflow span {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      padding: 0.4rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.82rem;
+    }
+    .workflow span::after { content: " →"; color: var(--muted); margin-left: 0.25rem; }
+    .workflow span:last-child::after { content: ""; }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      nav { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+
+<header class="banner">
+  <h1>Windows 10/11 Privilege Escalation Guide</h1>
+  <p class="subtitle">Authorised penetration testing reference — enumeration, detection, and proof-of-concept scripts</p>
+  <div class="disclaimer">
+    <strong>Legal notice:</strong> Use only within the scope of a signed penetration test or red-team engagement.
+    Unauthorised access to computer systems is illegal. All scripts in this repository are for defensive validation
+    and controlled offensive testing. Document findings per your ROE and report to the client immediately.
+  </div>
+</header>
+
+<div class="layout">
+  <nav>
+    <h2>Overview</h2>
+    <a href="#methodology">Methodology</a>
+    <a href="#tooling">Tooling &amp; Scripts</a>
+    <a href="#quick-ref">Quick Reference</a>
+
+    <h2>Local Privesc</h2>
+    <a href="#unquoted-paths">Unquoted Service Paths</a>
+    <a href="#weak-services">Weak Service Permissions</a>
+    <a href="#dll-hijack">DLL / PATH Hijacking</a>
+    <a href="#always-install">AlwaysInstallElevated</a>
+    <a href="#scheduled-tasks">Scheduled Tasks</a>
+    <a href="#registry-autorun">Registry Autorun</a>
+    <a href="#file-perms">Insecure File Permissions</a>
+    <a href="#stored-creds">Stored Credentials</a>
+    <a href="#autologon">AutoLogon Credentials</a>
+
+    <h2>Token &amp; Privilege Abuse</h2>
+    <a href="#token-privs">Dangerous Token Privileges</a>
+    <a href="#seimpersonate">SeImpersonatePrivilege</a>
+    <a href="#sebackup">SeBackupPrivilege</a>
+    <a href="#sedebug">SeDebugPrivilege</a>
+    <a href="#uac">UAC Bypass Vectors</a>
+
+    <h2>Domain / Lateral</h2>
+    <a href="#gpp">GPP Passwords (SYSVOL)</a>
+    <a href="#lsass">LSASS / Credential Material</a>
+    <a href="#kerberoast">Kerberoastable SPNs</a>
+
+    <h2>Appendix</h2>
+    <a href="#mitigations">Mitigations</a>
+    <a href="#reporting">Reporting Template</a>
+  </nav>
+
+  <main>
+
+    <section id="methodology">
+      <h2>Methodology</h2>
+      <p>Privilege escalation on Windows follows a repeatable workflow. Start with context, enumerate attack surface,
+      validate each finding, then demonstrate impact with a minimal proof-of-concept within ROE constraints.</p>
+
+      <div class="workflow">
+        <span>Initial access (user shell)</span>
+        <span>Context enumeration</span>
+        <span>Automated checks</span>
+        <span>Manual validation</span>
+        <span>PoC demonstration</span>
+        <span>Report &amp; remediate</span>
+      </div>
+
+      <h3>Phase 1 — Context</h3>
+      <ul>
+        <li>Current user, groups (especially <code>Administrators</code>, <code>Backup Operators</code>, <code>Hyper-V Administrators</code>)</li>
+        <li>Elevation status: <code>whoami /groups</code>, UAC level, integrity level</li>
+        <li>OS build, patch level, architecture (x64/ARM64)</li>
+        <li>Domain-joined vs. workgroup; local admin on other hosts</li>
+        <li>Installed AV/EDR — adjust techniques per ROE</li>
+      </ul>
+
+      <h3>Phase 2 — Automated Enumeration</h3>
+      <p>Run the bundled checker scripts from an unprivileged session:</p>
+      <pre><code># PowerShell (recommended)
+powershell -ExecutionPolicy Bypass -File scripts\check-privesc.ps1 -OutputFile C:\Temp\privesc-report.txt
+
+# Batch wrapper
+scripts\check-privesc.bat</code></pre>
+      <p>Review output for <span class="severity-high">HIGH</span> findings first. Cross-reference each hit with the
+      scenario sections below and the matching PoC under <code>pocs/</code>.</p>
+
+      <h3>Phase 3 — Manual Deep-Dive</h3>
+      <ul>
+        <li>Services: <code>sc qc</code>, <code>accesschk</code>, <code>PowerUp</code>-style ACL review</li>
+        <li>Filesystem: writable paths under <code>C:\Program Files</code>, <code>C:\Windows\Temp</code></li>
+        <li>Registry: <code>HKLM\Software\Microsoft\Windows\CurrentVersion\Run</code> and service keys</li>
+        <li>Processes running as SYSTEM with weak DACLs</li>
+      </ul>
+    </section>
+
+    <section id="tooling">
+      <h2>Tooling &amp; Scripts</h2>
+      <table>
+        <thead>
+          <tr><th>File</th><th>Purpose</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>scripts/check-privesc.ps1</code></td><td>Primary enumeration — 20+ checks with severity ratings</td></tr>
+          <tr><td><code>scripts/check-privesc.bat</code></td><td>Batch launcher; runs PS checker and standalone CMD checks</td></tr>
+          <tr><td><code>pocs/&lt;scenario&gt;/check.*</code></td><td>Per-scenario vulnerability detection</td></tr>
+          <tr><td><code>pocs/&lt;scenario&gt;/poc.*</code></td><td>Controlled impact demonstration (writes marker file, no payload)</td></tr>
+        </tbody>
+      </table>
+      <p>PoC scripts create a marker at <code>C:\ProgramData\PrivEscPOC\proof.txt</code> (or a user-writable path if
+      ProgramData is restricted) to prove code execution context without deploying malware.</p>
+    </section>
+
+    <section id="quick-ref">
+      <h2>Quick Reference</h2>
+      <table>
+        <thead>
+          <tr><th>Scenario</th><th>Severity</th><th>PoC Folder</th><th>Typical Vector</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Unquoted service path</td><td class="severity-high">HIGH</td><td><code>pocs/01-unquoted-service-path</code></td><td>Place exe in writable path segment</td></tr>
+          <tr><td>Weak service permissions</td><td class="severity-high">HIGH</td><td><code>pocs/02-weak-service-permissions</code></td><td><code>sc config</code> / replace binary</td></tr>
+          <tr><td>DLL / PATH hijacking</td><td class="severity-high">HIGH</td><td><code>pocs/03-dll-path-hijack</code></td><td>Writable dir earlier in search order</td></tr>
+          <tr><td>AlwaysInstallElevated</td><td class="severity-high">HIGH</td><td><code>pocs/04-always-install-elevated</code></td><td>MSI runs as SYSTEM</td></tr>
+          <tr><td>Writable scheduled task</td><td class="severity-high">HIGH</td><td><code>pocs/05-scheduled-tasks</code></td><td>Modify task action</td></tr>
+          <tr><td>Registry autorun</td><td class="severity-medium">MEDIUM</td><td><code>pocs/06-registry-autorun</code></td><td>Writable Run key value</td></tr>
+          <tr><td>Insecure file permissions</td><td class="severity-medium">MEDIUM</td><td><code>pocs/07-insecure-file-perms</code></td><td>Modify script/binary</td></tr>
+          <tr><td>Stored credentials</td><td class="severity-medium">MEDIUM</td><td><code>pocs/08-stored-credentials</code></td><td><code>cmdkey</code> / Credential Manager</td></tr>
+          <tr><td>AutoLogon registry</td><td class="severity-high">HIGH</td><td><code>pocs/09-autologon-creds</code></td><td>DefaultPassword in Winlogon</td></tr>
+          <tr><td>SeImpersonatePrivilege</td><td class="severity-high">HIGH</td><td><code>pocs/10-seimpersonate</code></td><td>Named pipe / RPC impersonation</td></tr>
+          <tr><td>SeBackupPrivilege</td><td class="severity-high">HIGH</td><td><code>pocs/11-sebackup</code></td><td>Read SAM/SECURITY hives</td></tr>
+          <tr><td>SeDebugPrivilege</td><td class="severity-high">HIGH</td><td><code>pocs/12-sedebug</code></td><td>LSASS access (ROE-dependent)</td></tr>
+          <tr><td>UAC bypass vectors</td><td class="severity-medium">MEDIUM</td><td><code>pocs/13-uac-bypass</code></td><td>Auto-elevate COM / fodhelper</td></tr>
+          <tr><td>GPP cpassword</td><td class="severity-high">HIGH</td><td><code>pocs/14-gpp-passwords</code></td><td>SYSVOL Groups.xml</td></tr>
+          <tr><td>Writable Program Files</td><td class="severity-high">HIGH</td><td><code>pocs/15-writable-program-files</code></td><td>Tamper installed binaries</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SCENARIO 01 -->
+    <section id="unquoted-paths">
+      <h2>1. Unquoted Service Paths</h2>
+      <span class="tag tag-detect">Detect</span><span class="tag tag-exploit">Exploit</span>
+      <p>When a service binary path contains spaces and is not quoted, Windows resolves the path left-to-right.
+      If an attacker can write to <code>C:\Program Files\Corp\</code> and the service runs
+      <code>C:\Program Files\Corp App\service.exe</code>, placing <code>C:\Program Files\Corp.exe</code> may execute
+      attacker code as the service account (often LOCAL SYSTEM).</p>
+
+      <h3>Detection</h3>
+      <div class="tabs"><span class="tab active">PowerShell</span><span class="tab">Batch</span></div>
+      <pre class="tab-content"><code># Enumerate services with unquoted paths containing spaces
+Get-WmiObject Win32_Service | Where-Object {
+    $_.PathName -and $_.PathName -notmatch '^"' -and $_.PathName -match ' '
+} | Select-Object Name, DisplayName, PathName, StartName</code></pre>
+      <pre><code>REM Batch — wmic output filter
+wmic service get name,pathname,startname | findstr /i /v "\"" | findstr /i " "</code></pre>
+
+      <h3>Validation</h3>
+      <ul>
+        <li>Parse path segments; test write access on each directory and intermediate <code>.exe</code> location</li>
+        <li>Confirm service starts automatically or can be restarted</li>
+        <li>Identify service account — SYSTEM is highest impact</li>
+      </ul>
+
+      <h3>Proof of Concept</h3>
+      <p>See <code>pocs/01-unquoted-service-path/</code>. PoC writes a marker file simulating planted binary execution.
+      Do <strong>not</strong> restart production services without client approval.</p>
+
+      <h4>Mitigation</h4>
+      <p>Quote all service paths; restrict write permissions on parent directories; principle of least privilege for service accounts.</p>
+    </section>
+
+    <!-- SCENARIO 02 -->
+    <section id="weak-services">
+      <h2>2. Weak Service Permissions</h2>
+      <span class="tag tag-detect">Detect</span><span class="tag tag-exploit">Exploit</span>
+      <p>Services misconfigured with weak DACLs allow low-privileged users to modify service configuration
+      (<code>SERVICE_CHANGE_CONFIG</code>), stop/start services, or overwrite the service executable.</p>
+
+      <h3>Detection</h3>
+      <pre><code># PowerShell — services current user can modify
+$services = Get-WmiObject Win32_Service
+foreach ($svc in $services) {
+    try {
+        $acl = Get-Acl "HKLM:\SYSTEM\CurrentControlSet\Services\$($svc.Name)" -ErrorAction Stop
+        # Review Access rules for WriteOwner, WriteDAC, GenericAll, SetValue
+    } catch {}
+}
+
+# accesschk (Sysinternals) if available:
+# accesschk.exe -uwcqv %USERNAME% * /accepteula</code></pre>
+      <pre><code>REM Batch — list service configs for manual review
+sc query type= service state= all</code></pre>
+
+      <h3>Exploitation Pattern</h3>
+      <ol>
+        <li>Identify service with weak ACL running as SYSTEM</li>
+        <li><code>sc config VulnSvc binPath= "C:\Temp\poc.exe"</code></li>
+        <li><code>sc stop VulnSvc &amp;&amp; sc start VulnSvc</code></li>
+      </ol>
+      <p>PoC: <code>pocs/02-weak-service-permissions/</code></p>
+    </section>
+
+    <!-- SCENARIO 03 -->
+    <section id="dll-hijack">
+      <h2>3. DLL / PATH Hijacking</h2>
+      <span class="tag tag-detect">Detect</span><span class="tag tag-exploit">Exploit</span>
+      <p>Applications and services that load DLLs from writable directories, or resolve executables via a user-writable
+      <code>PATH</code> entry, allow planting malicious libraries or binaries.</p>
+
+      <h3>Detection</h3>
+      <pre><code># Writable PATH entries
+$env:PATH -split ';' | Where-Object { $_ -and (Test-Path $_) } | ForEach-Object {
+    $writable = $false
+    try {
+        $test = Join-Path $_ ".__write_test"
+        [IO.File]::WriteAllText($test, "")
+        Remove-Item $test -Force
+        $writable = $true
+    } catch {}
+    if ($writable) { $_ }
+}</code></pre>
+
+      <h3>Common Targets</h3>
+      <ul>
+        <li>Missing DLLs loaded from CWD by privileged services</li>
+        <li>Phantom DLLs: <code>wlbsctrl.dll</code>, <code>WptsExtensions.dll</code> (historical)</li>
+        <li>User-writable folders listed before system paths in PATH</li>
+      </ul>
+      <p>PoC: <code>pocs/03-dll-path-hijack/</code></p>
+    </section>
+
+    <!-- SCENARIO 04 -->
+    <section id="always-install">
+      <h2>4. AlwaysInstallElevated</h2>
+      <span class="tag tag-detect">Detect</span><span class="tag tag-exploit">Exploit</span>
+      <p>When both HKLM and HKCU registry keys enable AlwaysInstallElevated, any user can install MSI packages
+      with SYSTEM privileges.</p>
+
+      <h3>Detection</h3>
+      <pre><code># PowerShell
+$lm = Get-ItemProperty "HKLM:\SOFTWARE\Policies\Microsoft\Windows\Installer" -ErrorAction SilentlyContinue
+$cu = Get-ItemProperty "HKCU:\SOFTWARE\Policies\Microsoft\Windows\Installer" -ErrorAction SilentlyContinue
+($lm.AlwaysInstallElevated -eq 1) -and ($cu.AlwaysInstallElevated -eq 1)</code></pre>
+      <pre><code>REM Batch
+reg query HKLM\SOFTWARE\Policies\Microsoft\Windows\Installer /v AlwaysInstallElevated
+reg query HKCU\SOFTWARE\Policies\Microsoft\Windows\Installer /v AlwaysInstallElevated</code></pre>
+
+      <h3>Exploitation</h3>
+      <p>Build MSI that adds local admin or drops marker. Tools: <code>msfvenom</code>, WiX, Advanced Installer.
+      PoC uses a minimal benign MSI pattern documented in <code>pocs/04-always-install-elevated/</code>.</p>
+    </section>
+
+    <!-- SCENARIO 05 -->
+    <section id="scheduled-tasks">
+      <h2>5. Writable Scheduled Tasks</h2>
+      <span class="tag tag-detect">Detect</span><span class="tag tag-exploit">Exploit</span>
+      <p>Scheduled tasks running as SYSTEM with modifiable XML definitions or weak folder permissions allow
+      replacing the executed action.</p>
+
+      <h3>Detection</h3>
+      <pre><code>schtasks /query /fo LIST /v
+# Review "Run As User", task file ACLs under C:\Windows\System32\Tasks\</code></pre>
+      <p>PoC: <code>pocs/05-scheduled-tasks/</code></p>
+    </section>
+
+    <!-- SCENARIO 06 -->
+    <section id="registry-autorun">
+      <h2>6. Registry Autorun Keys</h2>
+      <span class="tag tag-detect">Detect</span>
+      <p>Writable values under Run/RunOnce keys cause code execution at logon for users or all users (if HKLM writable).</p>
+      <pre><code>$keys = @(
+    "HKLM:\Software\Microsoft\Windows\CurrentVersion\Run",
+    "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
+)
+foreach ($key in $keys) { Get-ItemProperty $key -ErrorAction SilentlyContinue }</code></pre>
+      <p>PoC: <code>pocs/06-registry-autorun/</code></p>
+    </section>
+
+    <!-- SCENARIO 07 -->
+    <section id="file-perms">
+      <h2>7. Insecure File &amp; Folder Permissions</h2>
+      <span class="tag tag-detect">Detect</span>
+      <p>Scripts, batch files, or binaries in startup paths that are writable by standard users can be trojaned to
+      escalate when an admin or SYSTEM process executes them.</p>
+      <h3>High-Value Locations</h3>
+      <ul>
+        <li><code>C:\ProgramData\Microsoft\Windows\Start Menu\Programs\StartUp</code></li>
+        <li>Service binary directories</li>
+        <li>Deployment share scripts run by administrators</li>
+      </ul>
+      <p>PoC: <code>pocs/07-insecure-file-perms/</code></p>
+    </section>
+
+    <!-- SCENARIO 08 -->
+    <section id="stored-creds">
+      <h2>8. Stored Credentials</h2>
+      <span class="tag tag-detect">Detect</span>
+      <p>Windows Credential Manager and <code>cmdkey</code> stored entries may contain reusable domain or local passwords.</p>
+      <pre><code>cmdkey /list
+# PowerShell — vault enumeration (user context)
+[void][Windows.Security.Credentials.PasswordVault,Windows.Security.Credentials,ContentType=WindowsRuntime]
+$vault = New-Object Windows.Security.Credentials.PasswordVault
+$vault.RetrieveAll() | ForEach-Object { $_.Resource; $_.UserName }</code></pre>
+      <p>PoC: <code>pocs/08-stored-credentials/</code> — lists targets without exfiltrating secrets in logs.</p>
+    </section>
+
+    <!-- SCENARIO 09 -->
+    <section id="autologon">
+      <h2>9. AutoLogon Credentials</h2>
+      <span class="tag tag-detect">Detect</span><span class="tag tag-exploit">Exploit</span>
+      <p><code>HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon</code> may store DefaultPassword in cleartext.</p>
+      <pre><code>Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon" |
+    Select-Object AutoAdminLogon, DefaultUserName, DefaultDomainName, DefaultPassword</code></pre>
+      <p>PoC: <code>pocs/09-autologon-creds/</code> — redacts password in output, flags presence only.</p>
+    </section>
+
+    <!-- SCENARIO 10 -->
+    <section id="token-privs">
+      <h2>10. Dangerous Token Privileges</h2>
+      <span class="tag tag-detect">Detect</span>
+      <p>Enumerate enabled and available privileges with <code>whoami /priv</code>. Key privileges for escalation:</p>
+      <table>
+        <thead><tr><th>Privilege</th><th>Abuse</th></tr></thead>
+        <tbody>
+          <tr><td>SeImpersonatePrivilege</td><td>Potato-family token theft to SYSTEM</td></tr>
+          <tr><td>SeAssignPrimaryTokenPrivilege</td><td>Primary token assignment</td></tr>
+          <tr><td>SeBackupPrivilege</td><td>Read any file (SAM/SYSTEM backup)</td></tr>
+          <tr><td>SeRestorePrivilege</td><td>Write any file</td></tr>
+          <tr><td>SeDebugPrivilege</td><td>Open LSASS and other protected processes</td></tr>
+          <tr><td>SeTakeOwnershipPrivilege</td><td>Take ownership of objects</td></tr>
+          <tr><td>SeLoadDriverPrivilege</td><td>Load kernel driver</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="seimpersonate">
+      <h2>11. SeImpersonatePrivilege Abuse</h2>
+      <span class="tag tag-exploit">Exploit</span>
+      <p>Common on service accounts, IIS app pools, and container sandboxes. Abuse via named pipe impersonation
+      (PrintSpoofer, RoguePotato, Juicy Potato on older builds).</p>
+      <pre><code>whoami /priv | findstr SeImpersonate
+# If enabled — use authorised tooling per ROE (e.g. PrintSpoofer) to obtain SYSTEM token
+# PoC script validates privilege only: pocs/10-seimpersonate/</code></pre>
+      <div class="card">
+        <div class="card-title">Note for testers</div>
+        Full token impersonation PoCs require third-party binaries. The bundled script confirms exploitability
+        prerequisites and documents the attack chain without shipping exploit payloads.
+      </div>
+    </section>
+
+    <section id="sebackup">
+      <h2>12. SeBackupPrivilege Abuse</h2>
+      <span class="tag tag-exploit">Exploit</span>
+      <p>Members of Backup Operators often hold SeBackupPrivilege. Use <code>/b</code> backup semantics or
+      <code>SeBackupPrivilege</code> APIs to read <code>SAM</code>, <code>SYSTEM</code>, and <code>SECURITY</code> hives.</p>
+      <pre><code># Example — robocopy backup mode (requires privilege)
+robocopy C:\Windows\System32\config C:\Temp\hive_copy SAM /b</code></pre>
+      <p>PoC: <code>pocs/11-sebackup/</code></p>
+    </section>
+
+    <section id="sedebug">
+      <h2>13. SeDebugPrivilege</h2>
+      <span class="tag tag-exploit">Exploit</span>
+      <p>Allows opening handles to sensitive processes. Historically used for LSASS memory access. Modern Windows
+      with Credential Guard and PPL mitigates naive dumps — still report privilege assignment.</p>
+      <p>PoC: <code>pocs/12-sedebug/</code> — tests process open rights without dumping credentials.</p>
+    </section>
+
+    <section id="uac">
+      <h2>14. UAC Bypass Vectors</h2>
+      <span class="tag tag-detect">Detect</span>
+      <p>Local admins running medium integrity can sometimes reach high integrity without prompting via
+      auto-elevating COM objects, <code>fodhelper</code>, <code>eventvwr</code>, or DLL hijack in UAC trust paths.</p>
+      <h3>Enumeration</h3>
+      <ul>
+        <li>Confirm user is in Administrators group but filtered (UAC)</li>
+        <li><code>reg query HKCU\Software\Classes\ms-settings\shell\open\command</code></li>
+        <li>Check auto-elevate manifest binaries writable via DLL hijack</li>
+      </ul>
+      <p>PoC: <code>pocs/13-uac-bypass/</code> — detection and registry hygiene check only.</p>
+    </section>
+
+    <section id="gpp">
+      <h2>15. GPP Passwords (SYSVOL)</h2>
+      <span class="tag tag-detect">Detect</span>
+      <p>Group Policy Preferences may store <code>cpassword</code> AES-encrypted passwords in SYSVOL XML files.
+      Key is public — trivially decryptable.</p>
+      <pre><code># Search domain SYSVOL (from domain-joined host)
+Get-ChildItem "\\domain.local\SYSVOL\domain.local\Policies" -Recurse -Filter *.xml |
+    Select-String -Pattern "cpassword"</code></pre>
+      <p>PoC: <code>pocs/14-gpp-passwords/</code></p>
+    </section>
+
+    <section id="lsass">
+      <h2>16. LSASS &amp; Credential Material</h2>
+      <span class="tag tag-detect">Detect</span>
+      <p>Document exposure: WDIGEST plaintext (legacy), WDigest registry, LSA protection, Credential Guard status.</p>
+      <pre><code>reg query HKLM\SYSTEM\CurrentControlSet\Control\SecurityProviders\WDigest /v UseLogonCredential
+# Credential Guard
+Get-CimInstance -ClassName Win32_DeviceGuard -Namespace root\Microsoft\Windows\DeviceGuard</code></pre>
+    </section>
+
+    <section id="kerberoast">
+      <h2>17. Kerberoastable Accounts</h2>
+      <span class="tag tag-detect">Detect</span>
+      <p>Domain user with SPNs and weak password — request service tickets offline crack. Enumeration from domain-joined workstation with valid domain creds.</p>
+      <pre><code>setspn -T domain.local -Q */*</code></pre>
+    </section>
+
+    <section id="mitigations">
+      <h2>Mitigations Summary</h2>
+      <table>
+        <thead><tr><th>Finding</th><th>Remediation</th></tr></thead>
+        <tbody>
+          <tr><td>Unquoted paths</td><td>Quote paths; fix ACLs on directories</td></tr>
+          <tr><td>Weak service ACLs</td><td>Harden SDDL; use GPO restricted groups</td></tr>
+          <tr><td>AlwaysInstallElevated</td><td>Remove registry keys; GPO enforce</td></tr>
+          <tr><td>SeImpersonate on services</td><td>Network Service where possible; harden RPC</td></tr>
+          <tr><td>AutoLogon</td><td>Remove DefaultPassword; use LAPS</td></tr>
+          <tr><td>GPP passwords</td><td>Delete cpassword entries; use LAPS/gMSA</td></tr>
+          <tr><td>PATH hijack</td><td>Remove user-writable PATH entries; Secure DLL Search Order</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="reporting">
+      <h2>Reporting Template</h2>
+      <div class="card">
+        <p><strong>Title:</strong> Local Privilege Escalation via [Vector]</p>
+        <p><strong>Severity:</strong> Critical / High / Medium (CVSS + business impact)</p>
+        <p><strong>Affected Hosts:</strong> hostname, OS build</p>
+        <p><strong>Prerequisites:</strong> local user session, group membership</p>
+        <p><strong>Description:</strong> root cause and misconfiguration</p>
+        <p><strong>Steps to Reproduce:</strong> numbered list with commands</p>
+        <p><strong>Evidence:</strong> screenshots, marker file hash, checker output</p>
+        <p><strong>Impact:</strong> SYSTEM / DOMAIN ADMIN / data access</p>
+        <p><strong>Remediation:</strong> specific config change with Microsoft/vendor reference</p>
+        <p><strong>References:</strong> MITRE ATT&amp;CK technique ID (e.g. T1543.003)</p>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+</body>
+</html>
